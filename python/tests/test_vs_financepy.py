@@ -4,7 +4,7 @@ FinancePy (Dominic O'Kane) is pure Python, so students can open its source too.
 Its style: build a PRODUCT (the contract), a MARKET (curves), and a MODEL,
 then ask the product for its value under that market and model.
 
-Run:  uv run --project python pytest python/tests -v
+Run:  pytest python/tests -v
 """
 import warnings
 

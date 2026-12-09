@@ -4,7 +4,7 @@
 different random number generators; those are checked statistically in each
 language's own tests.)
 
-Run from the repo root:  uv run --project python pytest tests   (needs `julia` on PATH)
+Run from the repo root:  pytest tests   (needs `julia` on PATH)
 """
 import json
 import shutil
@@ -37,6 +37,9 @@ for c in cases
                         "geo" => geometric_asian_call(S, K, T, r, s, 12, q)))
     end
 end
+x = [0.0, 0.3, -0.1, 0.4, 0.2, 0.5]
+push!(out, Dict("qv" => quadratic_variation(x)[1], "tv" => total_variation(x)[1],
+                "rmax" => vec(running_max(x))))
 print(JSON3.write(out))
 """
 
@@ -66,3 +69,12 @@ def test_python_and_julia_agree(julia_results):
                 assert g[name] == pytest.approx(jl[name], abs=1e-10), name
             assert dl.binomial_price(S, K, T, r, s, 200, q, kind, True) == pytest.approx(jl["binom"], abs=1e-10)
             assert dl.geometric_asian_call(S, K, T, r, s, 12, q) == pytest.approx(jl["geo"], abs=1e-12)
+
+
+def test_module2_path_functions_agree(julia_results):
+    import numpy as np
+    x = np.array([0.0, 0.3, -0.1, 0.4, 0.2, 0.5])
+    jl = julia_results[-1]
+    assert dl.quadratic_variation(x)[0] == pytest.approx(jl["qv"], abs=1e-14)
+    assert dl.total_variation(x)[0] == pytest.approx(jl["tv"], abs=1e-14)
+    assert np.allclose(dl.running_max(x)[0], jl["rmax"])

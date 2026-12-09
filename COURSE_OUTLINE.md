@@ -28,7 +28,7 @@
 | # | Topic | Key ideas | `derivlab` functions | Excel lab | Status |
 |---|---|---|---|---|---|
 | 1 | Randomness & returns | log returns add up; normal model and fat tails; √t scaling; first Monte Carlo price | `log_returns`, `annualize_vol`, `random_walk`, `mc_european` | Returns, RandomWalk, MonteCarlo tabs | **Drafted** |
-| 2 | Brownian motion | random walk → W(t); W(t) ~ N(0,t); independent increments; non-differentiable paths | `brownian_paths`, `time_grid` | Brownian path builder | Library ready |
+| 2 | Brownian motion | scaled random walk → W(t); W(t) ~ N(0,t); independent increments; infinite length but quadratic variation = T; drift + volatility as log-price model; reflection principle (touch vs. finish) | `scaled_random_walk`, `brownian_paths`, `quadratic_variation`, `total_variation`, `brownian_with_drift`, `running_max` | ScaledWalk, BrownianPath, Distribution, TouchProbability tabs | **Drafted** |
 | 3 | Itô's lemma & GBM | why ordinary calculus fails; (dW)² = dt; the −σ²/2 correction; exact vs Euler simulation | `gbm_paths`, `gbm_euler_paths` | Euler vs exact side by side | Library ready |
 | 4 | Risk-neutral pricing | replication; no-arbitrage; one-step tree → CRR tree → limit; American early exercise | `binomial_price` | 5-step CRR tree | Library ready |
 | 5 | Black–Scholes & Greeks | d1, d2, N(d2) as probability; put–call parity; delta hedging P&L | `bs_price`, `bs_greeks`, `d1_d2` | BS pricer + Greeks | Library ready |

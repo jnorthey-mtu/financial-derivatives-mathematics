@@ -17,6 +17,8 @@ using SpecialFunctions: erf
 
 export simple_returns, log_returns, prices_from_log_returns, annualize_vol, random_walk,
        time_grid, brownian_paths, gbm_paths, gbm_euler_paths,
+       scaled_random_walk, quadratic_variation, total_variation, brownian_with_drift,
+       running_max,
        norm_cdf, norm_pdf, d1_d2, bs_price, bs_greeks, binomial_price, geometric_asian_call,
        MCResult, ci95, mc_price, mc_european, mc_asian_call, bump_greek,
        call_payoff, put_payoff, asian_call_payoff, up_and_out_call_payoff
@@ -46,6 +48,30 @@ function brownian_paths(T, n_steps, n_paths=1; seed=nothing)
     dW = sqrt(dt) .* randn(_rng(seed), n_paths, n_steps)
     time_grid(T, n_steps), hcat(zeros(n_paths), cumsum(dW, dims=2))
 end
+
+"Shreve's scaled random walk W_n(t) = M(nt)/sqrt(n).  Returns (times, W_n)."
+function scaled_random_walk(n, T, n_paths=1; seed=nothing)
+    n_steps = round(Int, n * T)
+    steps = ifelse.(rand(_rng(seed), n_paths, n_steps) .< 0.5, 1.0, -1.0)
+    time_grid(T, n_steps), hcat(zeros(n_paths), cumsum(steps, dims=2)) ./ sqrt(n)
+end
+
+_as_matrix(x) = x isa AbstractVector ? reshape(x, 1, :) : x
+
+"Sum of squared increments along each path; tends to T for Brownian motion."
+quadratic_variation(paths) = vec(sum(diff(_as_matrix(paths), dims=2) .^ 2, dims=2))
+
+"Sum of absolute increments; grows without bound for Brownian motion."
+total_variation(paths) = vec(sum(abs.(diff(_as_matrix(paths), dims=2)), dims=2))
+
+"X(t) = mu t + sigma W(t), the model for log-price changes.  Returns (times, X)."
+function brownian_with_drift(mu, sigma, T, n_steps, n_paths=1; seed=nothing)
+    t, W = brownian_paths(T, n_steps, n_paths; seed)
+    t, mu .* t' .+ sigma .* W
+end
+
+"Highest value reached so far along each path."
+running_max(paths) = accumulate(max, _as_matrix(paths), dims=2)
 
 function _normals(rng, n_paths, n_steps, antithetic)
     antithetic || return randn(rng, n_paths, n_steps)

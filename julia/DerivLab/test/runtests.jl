@@ -36,4 +36,19 @@ using Test, DerivLab, Statistics
         _, W = brownian_paths(2.0, 50, 100_000; seed=3)
         @test var(W[:, end]) ≈ 2.0 rtol = 0.02
     end
+
+    @testset "Module 2: Brownian motion" begin
+        _, Wn = scaled_random_walk(400, 1.0, 50_000; seed=1)
+        @test var(Wn[:, end]) ≈ 1.0 rtol = 0.03
+        _, W = brownian_paths(2.0, 20_000, 20; seed=3)
+        @test mean(quadratic_variation(W)) ≈ 2.0 rtol = 0.01
+        tv = [mean(total_variation(brownian_paths(1.0, n, 200; seed=4)[2])) for n in (100, 400)]
+        @test tv[2] / tv[1] ≈ 2.0 rtol = 0.05
+        _, W = brownian_paths(1.0, 4000, 20_000; seed=5)
+        hit = mean(running_max(W)[:, end] .>= 1.0)
+        @test hit ≈ 2 * (1 - norm_cdf(1.0)) atol = 0.015
+        _, X = brownian_with_drift(0.1, 0.3, 2.0, 10, 200_000; seed=6)
+        @test mean(X[:, end]) ≈ 0.2 atol = 0.005
+        @test var(X[:, end]) ≈ 0.18 rtol = 0.02
+    end
 end

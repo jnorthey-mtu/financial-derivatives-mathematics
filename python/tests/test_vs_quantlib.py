@@ -1,6 +1,6 @@
 """Validate derivlab against QuantLib, the industry-standard open-source library.
 
-Run:  uv run --project python pytest python/tests
+Run:  pytest python/tests
 """
 import math
 
