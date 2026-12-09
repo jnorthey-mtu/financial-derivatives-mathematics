@@ -93,6 +93,9 @@ def mc_european(S0, K, T, r, sigma, n_paths, q=0.0, kind="call", seed=None,
     _, S = gbm_paths(S0, r - q, sigma, T, 1, n_paths, seed, antithetic)
     Y = exp(-r * T) * payoff(S)          # what we want
     X = exp(-r * T) * S[:, -1]           # what we already know the mean of
+    if antithetic:                       # each (Z, -Z) pair is one sample
+        h = n_paths // 2
+        Y, X = 0.5 * (Y[:h] + Y[h:2 * h]), 0.5 * (X[:h] + X[h:2 * h])
     EX = S0 * exp(-q * T)
     return _control_variate(Y, X, EX)
 

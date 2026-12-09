@@ -15,13 +15,14 @@ Chapter readings for each module are listed in [COURSE_OUTLINE.md](COURSE_OUTLIN
 ## Layout
 
 ```
-python/derivlab/        teaching library (returns, paths, analytic, montecarlo)
-python/tests/           validation suite: test_vs_quantlib.py, test_vs_financepy.py
+python/derivlab/        teaching library: returns, paths, analytic, montecarlo, hedging, models
+python/tests/           validation suite: test_vs_quantlib.py, test_vs_financepy.py,
+                        test_brownian.py, test_modules_3_8.py
 julia/DerivLab/         Julia mirror of derivlab -- same names, same answers
 julia/notebook_env/     Julia environment for the notebooks (IJulia + Plots)
-notebooks/python/       one notebook per module
+notebooks/python/       one notebook per module (01-08), each ending with a QuantLib/FinancePy check
 notebooks/julia/        Julia twin of each notebook
-excel/                  one Excel lab per module (intuition first)
+excel/                  one Excel lab per module (intuition first; formulas only, no macros)
 tests/                  cross-language check: Python and Julia agree to 1e-10
 ```
 
@@ -31,6 +32,21 @@ tests/                  cross-language check: Python and Julia agree to 1e-10
 2. **One API, two languages.** `bs_price(S, K, T, r, sigma, q, kind)` works the same way in Python and in Julia.
 3. **Trust, but verify.** Professional libraries are used as *oracles*. The tests double as worked examples of the QuantLib style (*instrument + engine*) and the FinancePy style (*product + market + model*).
 4. **Every Monte Carlo number carries a standard error.**
+
+## Modules
+
+| # | Notebook / Excel lab | Topic |
+|---|---|---|
+| 1 | `01_randomness_and_returns` | log returns, √t scaling, a first Monte Carlo price |
+| 2 | `02_brownian_motion` | random walk → Brownian motion, quadratic variation, reflection principle |
+| 3 | `03_ito_and_gbm` | Itô's lemma, GBM, volatility drag, Euler vs. exact, leveraged ETFs |
+| 4 | `04_risk_neutral_pricing` | replication, arbitrage, risk-neutral probability, CRR trees, American exercise |
+| 5 | `05_black_scholes_greeks` | Black–Scholes, Greeks, delta hedging, implied volatility |
+| 6 | `06_monte_carlo` | Monte Carlo engine, standard errors, MC Greeks, VaR/ES of an option book |
+| 7 | `07_variance_reduction` | antithetic, control variates, importance sampling, stratification, Sobol |
+| 8 | `08_path_dependent_and_beyond` | Asian, barrier, Longstaff–Schwartz, Merton jumps, Heston |
+
+Suggested order for each module: Excel lab → reading → Python (or Julia) notebook → exercises.
 
 ## Setup
 
@@ -47,7 +63,7 @@ julia --project=julia/notebook_env -e 'using Pkg; Pkg.develop(path="julia/DerivL
 pytest tests
 ```
 
-## Validation status (v0.1.0)
+## Validation status (v0.2.0)
 
 | Check | Reference | Tolerance |
 |---|---|---|
@@ -58,9 +74,20 @@ pytest tests
 | American put | FinancePy finite-difference engine | 5e-3 |
 | Geometric Asian (closed form) | QuantLib, FinancePy | 1e-10 / 1e-4 |
 | Arithmetic Asian (MC + control variate) | QuantLib MC engine | 4 combined std errors |
+| Brownian paths: mean, variance, quadratic variation of log price | QuantLib `GaussianPathGenerator`, FinancePy `get_paths_times` | sampling error |
+| Implied volatility | QuantLib `impliedVolatility` | 1e-4 |
+| Up-and-out barrier, weekly monitoring (MC) | QuantLib `AnalyticBarrierEngine` + BGK shift | 0.06 (BGK is an approximation) |
+| Merton jump-diffusion (formula and MC) | QuantLib `BatesEngine` with vol-of-vol ≈ 0 | 1e-6 / 4 std errors |
+| Heston (MC, 200 steps) | QuantLib `AnalyticHestonEngine` | 4 std errors |
+| Longstaff–Schwartz American put | 2,000-step binomial tree | 0.12 |
+| Delta-hedge error ∝ 1/√(rebalances); wrong-vol P&L | theory | statistical |
 | Python ↔ Julia, all deterministic functions | each other | 1e-10 |
 
-**Known issue:** in our environment (numpy 2.3), FinancePy 1.1.2's `value_mc` returns NaN. That test is marked `xfail` and kept as a classroom example of why you should check the tools you use to check your work.
+**Known issues and conventions worth teaching:**
+- In our environment (numpy 2.3), FinancePy 1.1.2's `value_mc` returns NaN. That test is marked `xfail` and kept as a classroom example of why you should check the tools you use to check your work.
+- FinancePy's arithmetic Asian uses Curran's *approximation* (about 3 cents off). QuantLib's Monte Carlo agrees with ours.
+- QuantLib's `"crr"` tree uses a linearized up-probability, so it differs from the textbook CRR by about 1e-4.
+- QuantLib counts an antithetic (Z, −Z) pair as one sample. `derivlab` counts paths, so use twice as many to compare.
 
 ## License
 

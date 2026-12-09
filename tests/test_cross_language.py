@@ -40,6 +40,13 @@ end
 x = [0.0, 0.3, -0.1, 0.4, 0.2, 0.5]
 push!(out, Dict("qv" => quadratic_variation(x)[1], "tv" => total_variation(x)[1],
                 "rmax" => vec(running_max(x))))
+o = one_step_replication(100, 1.2, 0.8, 0.05, 1.0, 100; kind=:put)
+tr = binomial_tree(100, 110, 1.0, 0.05, 0.3, 25; kind=:put, american=true)
+push!(out, Dict("rep_delta" => o.delta, "rep_price" => o.price,
+                "tree_root" => tr.option[1][1], "tree_ex" => [sum(e) for e in tr.exercise],
+                "iv" => implied_vol(12.0, 100, 100, 1.0, 0.05),
+                "merton" => merton_price(100, 95, 0.5, 0.03, 0.25, 0.8, -0.05, 0.2; kind=:put),
+                "bgk" => bgk_barrier_shift(130, 0.2, 1 / 52; up=false)))
 print(JSON3.write(out))
 """
 
@@ -74,7 +81,20 @@ def test_python_and_julia_agree(julia_results):
 def test_module2_path_functions_agree(julia_results):
     import numpy as np
     x = np.array([0.0, 0.3, -0.1, 0.4, 0.2, 0.5])
-    jl = julia_results[-1]
+    jl = julia_results[-2]
     assert dl.quadratic_variation(x)[0] == pytest.approx(jl["qv"], abs=1e-14)
     assert dl.total_variation(x)[0] == pytest.approx(jl["tv"], abs=1e-14)
     assert np.allclose(dl.running_max(x)[0], jl["rmax"])
+
+
+def test_modules_3_8_deterministic_functions_agree(julia_results):
+    jl = julia_results[-1]
+    o = dl.one_step_replication(100, 1.2, 0.8, 0.05, 1.0, 100, kind="put")
+    tr = dl.binomial_tree(100, 110, 1.0, 0.05, 0.3, 25, kind="put", american=True)
+    assert o["delta"] == pytest.approx(jl["rep_delta"], abs=1e-14)
+    assert o["price"] == pytest.approx(jl["rep_price"], abs=1e-12)
+    assert tr["option"][0][0] == pytest.approx(jl["tree_root"], abs=1e-12)
+    assert [int(e.sum()) for e in tr["exercise"]] == jl["tree_ex"]
+    assert dl.implied_vol(12.0, 100, 100, 1.0, 0.05) == pytest.approx(jl["iv"], abs=1e-9)
+    assert dl.merton_price(100, 95, 0.5, 0.03, 0.25, 0.8, -0.05, 0.2, kind="put") == pytest.approx(jl["merton"], abs=1e-10)
+    assert dl.bgk_barrier_shift(130, 0.2, 1 / 52, up=False) == pytest.approx(jl["bgk"], abs=1e-12)

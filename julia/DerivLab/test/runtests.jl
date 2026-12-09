@@ -51,4 +51,29 @@ using Test, DerivLab, Statistics
         @test mean(X[:, end]) ≈ 0.2 atol = 0.005
         @test var(X[:, end]) ≈ 0.18 rtol = 0.02
     end
+
+    @testset "Modules 3-8" begin
+        _, W = brownian_paths(1.0, 20_000, 50; seed=1)
+        @test maximum(abs.(ito_sum(W) .- (0.5 .* W[:, end].^2 .- 0.5))) < 0.05
+        @test maximum(abs.(stratonovich_sum(W) .- 0.5 .* W[:, end].^2)) < 1e-10
+        o = one_step_replication(100, 1.2, 0.8, 0.05, 1.0, 100)
+        @test o.price ≈ o.risk_neutral_price atol = 1e-12
+        tr = binomial_tree(100, 110, 1.0, 0.05, 0.3, 50; kind=:put, american=true)
+        @test tr.option[1][1] ≈ binomial_price(100, 110, 1.0, 0.05, 0.3, 50; kind=:put, american=true) atol = 1e-12
+        @test implied_vol(bs_price(100, 100, 1, 0.05, 0.27), 100, 100, 1, 0.05) ≈ 0.27 atol = 1e-8
+        w = delta_hedge_pnl(100, 100, 1.0, 0.05, 0.2, 0.1, 52, 20_000; seed=5)
+        d = delta_hedge_pnl(100, 100, 1.0, 0.05, 0.2, 0.1, 208, 20_000; seed=5)
+        @test std(d) / std(w) ≈ 0.5 atol = 0.06
+        v = var_es(randn(DerivLab.Random.Xoshiro(7), 1_000_000), 0.99)
+        @test v.VaR ≈ 2.326 atol = 0.01
+        @test merton_price(100, 100, 1, 0.05, 0.2, 1.0, -0.1, 0.15) ≈ 12.761288580622967 atol = 1e-6   # QuantLib Bates
+        _, P = merton_jump_paths(100, 0.05, 0.2, 1.0, -0.1, 0.15, 1.0, 1, 400_000; seed=1)
+        pay = exp(-0.05) .* max.(P[:, end] .- 100, 0.0)
+        @test abs(mean(pay) - 12.7613) < 4std(pay) / sqrt(length(pay))
+        _, H, _ = heston_paths(100, 0.04, 0.05, 2.0, 0.04, 0.5, -0.7, 1.0, 200, 100_000; seed=2)
+        pay = exp(-0.05) .* max.(H[:, end] .- 100, 0.0)
+        @test abs(mean(pay) - 10.154627) < 4std(pay) / sqrt(length(pay))     # QuantLib analytic Heston
+        l = lsm_american_put(100, 110, 1.0, 0.05, 0.3, 50, 100_000; seed=4)
+        @test l.price ≈ binomial_price(100, 110, 1.0, 0.05, 0.3, 2000; kind=:put, american=true) atol = 0.12
+    end
 end

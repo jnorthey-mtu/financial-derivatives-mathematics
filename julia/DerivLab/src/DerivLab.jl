@@ -13,7 +13,8 @@ SpecialFunctions (for erf).
 module DerivLab
 
 using Random, Statistics
-using SpecialFunctions: erf
+using SpecialFunctions: erf, erfinv, loggamma
+using LinearAlgebra
 
 export simple_returns, log_returns, prices_from_log_returns, annualize_vol, random_walk,
        time_grid, brownian_paths, gbm_paths, gbm_euler_paths,
@@ -21,7 +22,10 @@ export simple_returns, log_returns, prices_from_log_returns, annualize_vol, rand
        running_max,
        norm_cdf, norm_pdf, d1_d2, bs_price, bs_greeks, binomial_price, geometric_asian_call,
        MCResult, ci95, mc_price, mc_european, mc_asian_call, bump_greek,
-       call_payoff, put_payoff, asian_call_payoff, up_and_out_call_payoff
+       call_payoff, put_payoff, asian_call_payoff, up_and_out_call_payoff,
+       ito_sum, stratonovich_sum, one_step_replication, binomial_tree, implied_vol,
+       delta_hedge_pnl, var_es,
+       bgk_barrier_shift, merton_jump_paths, merton_price, heston_paths, lsm_american_put
 
 # ---------------------------------------------------------------- Module 1
 simple_returns(p) = p[2:end] ./ p[1:end-1] .- 1
@@ -214,7 +218,12 @@ function mc_european(S0, K, T, r, sigma, n_paths; q=0.0, kind=:call, seed=nothin
     payoff = kind == :call ? call_payoff(K) : put_payoff(K)
     control_variate || return mc_price(payoff, S0, T, r, sigma, n_paths; q, seed, antithetic)
     _, S = gbm_paths(S0, r - q, sigma, T, 1, n_paths; seed, antithetic)
-    _control_variate(exp(-r * T) .* payoff(S), exp(-r * T) .* S[:, end], S0 * exp(-q * T))
+    Y, X = exp(-r * T) .* payoff(S), exp(-r * T) .* S[:, end]
+    if antithetic                      # each (Z, -Z) pair is one sample
+        h = n_paths ÷ 2
+        Y, X = 0.5 .* (Y[1:h] .+ Y[h+1:2h]), 0.5 .* (X[1:h] .+ X[h+1:2h])
+    end
+    _control_variate(Y, X, S0 * exp(-q * T))
 end
 
 function mc_asian_call(S0, K, T, r, sigma, n_paths; n_fix=12, q=0.0, seed=nothing,
@@ -237,6 +246,163 @@ function bump_greek(pricer, param::Symbol, h; kwargs...)
     dn = merge(kw, Dict(param => kw[param] - h))
     v(x) = x isa MCResult ? x.price : x
     (v(pricer(; up...)) - v(pricer(; dn...))) / 2h
+end
+
+# ---------------------------------------------------------------- Module 3
+"Left-point (Ito) sum of W dW; tends to W(T)^2/2 - T/2."
+ito_sum(W) = (M = _as_matrix(W); vec(sum(M[:, 1:end-1] .* diff(M, dims=2), dims=2)))
+"Midpoint (Stratonovich) sum; obeys ordinary calculus: W(T)^2/2."
+stratonovich_sum(W) = (M = _as_matrix(W); vec(sum(0.5 .* (M[:, 1:end-1] .+ M[:, 2:end]) .* diff(M, dims=2), dims=2)))
+
+# ---------------------------------------------------------------- Module 4
+"One-period replication with stock and bond; returns a NamedTuple."
+function one_step_replication(S0, u, d, r, dt, K; kind=:call)
+    pay(s) = kind == :call ? max(s - K, 0.0) : max(K - s, 0.0)
+    Su, Sd = S0 * u, S0 * d
+    Vu, Vd = pay(Su), pay(Sd)
+    delta = (Vu - Vd) / (Su - Sd)
+    bond = exp(-r * dt) * (Vu - delta * Su)
+    p = (exp(r * dt) - d) / (u - d)
+    (Su=Su, Sd=Sd, Vu=Vu, Vd=Vd, delta=delta, bond=bond, price=delta * S0 + bond, p=p,
+     risk_neutral_price=exp(-r * dt) * (p * Vu + (1 - p) * Vd))
+end
+
+"Full CRR tree. stock[i+1], option[i+1], exercise[i+1] hold time step i (vectors of length i+1)."
+function binomial_tree(S, K, T, r, sigma, n_steps, q=0.0; kind=:call, american=false)
+    dt = T / n_steps
+    u = exp(sigma * sqrt(dt)); d = 1 / u
+    p = (exp((r - q) * dt) - d) / (u - d)
+    disc = exp(-r * dt)
+    pay(s) = kind == :call ? max(s - K, 0.0) : max(K - s, 0.0)
+    stock = [[S * u^j * d^(i - j) for j in 0:i] for i in 0:n_steps]
+    option = Vector{Vector{Float64}}(undef, n_steps + 1)
+    exercise = Vector{Vector{Bool}}(undef, n_steps + 1)
+    option[end] = pay.(stock[end]); exercise[end] = option[end] .> 0
+    for i in n_steps-1:-1:0
+        cont = disc .* (p .* option[i+2][2:end] .+ (1 - p) .* option[i+2][1:end-1])
+        ex = pay.(stock[i+1])
+        exercise[i+1] = american ? ex .> cont : falses(i + 1)
+        option[i+1] = american ? max.(cont, ex) : cont
+    end
+    (stock=stock, option=option, exercise=exercise, u=u, d=d, p=p)
+end
+
+# ---------------------------------------------------------------- Module 5
+"Implied volatility by bisection."
+function implied_vol(price, S, K, T, r, q=0.0; kind=:call, lo=1e-6, hi=5.0, tol=1e-10)
+    f(s) = bs_price(S, K, T, r, s, q; kind) - price
+    (f(lo) > 0 || f(hi) < 0) && throw(ArgumentError("price outside Black-Scholes range"))
+    for _ in 1:200
+        mid = 0.5(lo + hi)
+        f(mid) > 0 ? (hi = mid) : (lo = mid)
+        hi - lo < tol && break
+    end
+    0.5(lo + hi)
+end
+
+"Sell one option, delta-hedge it n_rebalance times; returns P&L per path at expiry."
+function delta_hedge_pnl(S0, K, T, r, sigma, mu, n_rebalance, n_paths; q=0.0, kind=:call,
+                         sigma_hedge=nothing, seed=nothing)
+    sh = sigma_hedge === nothing ? sigma : sigma_hedge
+    dt = T / n_rebalance
+    _, S = gbm_paths(S0, mu, sigma, T, n_rebalance, n_paths; seed)
+    vdelta(s, tau) = (d1 = (log(s / K) + (r - q + 0.5sh^2) * tau) / (sh * sqrt(tau));
+                      exp(-q * tau) * (kind == :call ? norm_cdf(d1) : norm_cdf(d1) - 1))
+    delta = fill(vdelta(S0, T), n_paths)
+    cash = bs_price(S0, K, T, r, sh, q; kind) .- delta .* S0
+    for i in 1:n_rebalance
+        cash = cash .* exp(r * dt) .+ delta .* S[:, i] .* (exp(q * dt) - 1)
+        if i < n_rebalance
+            nd = vdelta.(S[:, i+1], T - i * dt)
+            cash .-= (nd .- delta) .* S[:, i+1]
+            delta = nd
+        end
+    end
+    payoff = kind == :call ? max.(S[:, end] .- K, 0.0) : max.(K .- S[:, end], 0.0)
+    cash .+ delta .* S[:, end] .- payoff
+end
+
+# ---------------------------------------------------------------- Module 6
+"Value-at-Risk and Expected Shortfall (positive numbers = losses)."
+function var_es(pnl, alpha=0.99)
+    losses = -pnl
+    v = quantile(losses, alpha)
+    (VaR=v, ES=mean(losses[losses .>= v]))
+end
+
+# ---------------------------------------------------------------- Module 8
+"Broadie-Glasserman-Kou continuity correction for a discretely monitored barrier."
+bgk_barrier_shift(B, sigma, dt; up=true) = B * exp((up ? 1 : -1) * 0.5826 * sigma * sqrt(dt))
+
+function _poisson(rng, lam)
+    L, k, p = exp(-lam), 0, 1.0
+    while true
+        p *= rand(rng)
+        p <= L && return k
+        k += 1
+    end
+end
+
+"Merton jump-diffusion, risk-neutral, exact on the grid.  Returns (times, S)."
+function merton_jump_paths(S0, r, sigma, lam, mu_j, sigma_j, T, n_steps, n_paths=1; q=0.0, seed=nothing)
+    rng = _rng(seed)
+    dt = T / n_steps
+    k = exp(mu_j + 0.5sigma_j^2) - 1
+    drift = (r - q - lam * k - 0.5sigma^2) * dt
+    Z = randn(rng, n_paths, n_steps)
+    N = [_poisson(rng, lam * dt) for _ in 1:n_paths, _ in 1:n_steps]
+    J = mu_j .* N .+ sigma_j .* sqrt.(N) .* randn(rng, n_paths, n_steps)
+    time_grid(T, n_steps), S0 .* exp.(hcat(zeros(n_paths), cumsum(drift .+ sigma * sqrt(dt) .* Z .+ J, dims=2)))
+end
+
+"Merton's formula: Poisson-weighted sum of Black-Scholes prices."
+function merton_price(S, K, T, r, sigma, lam, mu_j, sigma_j, q=0.0; kind=:call, n_terms=80)
+    k = exp(mu_j + 0.5sigma_j^2) - 1
+    lp = lam * (1 + k)
+    sum(0:n_terms-1) do n
+        w = lp > 0 ? exp(-lp * T + n * log(lp * T) - loggamma(n + 1)) : Float64(n == 0)
+        w * bs_price(S, K, T, r - lam * k + n * log(1 + k) / T, sqrt(sigma^2 + n * sigma_j^2 / T), q; kind)
+    end
+end
+
+"Heston model, full-truncation Euler.  Returns (times, S, v)."
+function heston_paths(S0, v0, r, kappa, theta, xi, rho, T, n_steps, n_paths=1; q=0.0, seed=nothing)
+    rng = _rng(seed)
+    dt = T / n_steps
+    S = Matrix{Float64}(undef, n_paths, n_steps + 1); V = similar(S)
+    S[:, 1] .= S0; V[:, 1] .= v0
+    ls = fill(log(S0), n_paths); vt = fill(float(v0), n_paths)
+    for i in 1:n_steps
+        z1 = randn(rng, n_paths)
+        z2 = rho .* z1 .+ sqrt(1 - rho^2) .* randn(rng, n_paths)
+        vp = max.(vt, 0.0)
+        ls .+= (r - q) * dt .- 0.5 .* vp .* dt .+ sqrt.(vp .* dt) .* z1
+        vt = vt .+ kappa .* (theta .- vp) .* dt .+ xi .* sqrt.(vp .* dt) .* z2
+        S[:, i+1] = exp.(ls); V[:, i+1] = max.(vt, 0.0)
+    end
+    time_grid(T, n_steps), S, V
+end
+
+"Longstaff-Schwartz American put by regression Monte Carlo."
+function lsm_american_put(S0, K, T, r, sigma, n_steps, n_paths; q=0.0, degree=3, seed=nothing)
+    dt = T / n_steps
+    disc = exp(-r * dt)
+    _, S = gbm_paths(S0, r - q, sigma, T, n_steps, n_paths; seed)
+    cash = max.(K .- S[:, end], 0.0)
+    for i in n_steps:-1:2          # column i+1 <-> time step i; skip t = 0
+        cash .*= disc
+        x = S[:, i]
+        ex = max.(K .- x, 0.0)
+        itm = findall(ex .> 0)
+        if length(itm) > degree + 1
+            X = hcat([(x[itm] ./ K) .^ p for p in degree:-1:0]...)
+            beta = X \ cash[itm]
+            cont = X * beta
+            idx = itm[ex[itm] .> cont]
+            cash[idx] = ex[idx]
+        end
+    end
+    _summarize(cash .* disc)
 end
 
 end # module

@@ -12,10 +12,10 @@
 | 2 Brownian motion | ● | ○ | ● (block A) |
 | 3 Itô's lemma & GBM | ● | ○ | ● (block A) |
 | 4 Risk-neutral pricing & binomial trees | ● | | ● (block A) |
-| 5 Black–Scholes & the Greeks | ● | ● hedging | ● (block A) |
-| 6 Monte Carlo pricing | ● | ● VaR by simulation | ● (block A) |
-| 7 Variance reduction | ● | ○ | ○ |
-| 8 Path-dependent & beyond GBM | ● | ● fat tails, stress | ○ |
+| 5 Black–Scholes & the Greeks | ● | ● hedging, vega risk | ● (block A) |
+| 6 Monte Carlo pricing & VaR | ● | ● VaR/ES by simulation | ● (block A) |
+| 7 Variance reduction | ● | ○ rare-event (importance) sampling | ○ |
+| 8 Path-dependent & beyond GBM | ● | ● fat tails, model risk | ● LSM = simulation + regression (A+B+C) |
 
 ● core ○ optional
 
@@ -29,12 +29,12 @@
 |---|---|---|---|---|---|
 | 1 | Randomness & returns | log returns add up; normal model and fat tails; √t scaling; first Monte Carlo price | `log_returns`, `annualize_vol`, `random_walk`, `mc_european` | Returns, RandomWalk, MonteCarlo tabs | **Drafted** |
 | 2 | Brownian motion | scaled random walk → W(t); W(t) ~ N(0,t); independent increments; infinite length but quadratic variation = T; drift + volatility as log-price model; reflection principle (touch vs. finish) | `scaled_random_walk`, `brownian_paths`, `quadratic_variation`, `total_variation`, `brownian_with_drift`, `running_max` | ScaledWalk, BrownianPath, Distribution, TouchProbability tabs | **Drafted** |
-| 3 | Itô's lemma & GBM | why ordinary calculus fails; (dW)² = dt; the −σ²/2 correction; exact vs Euler simulation | `gbm_paths`, `gbm_euler_paths` | Euler vs exact side by side | Library ready |
-| 4 | Risk-neutral pricing | replication; no-arbitrage; one-step tree → CRR tree → limit; American early exercise | `binomial_price` | 5-step CRR tree | Library ready |
-| 5 | Black–Scholes & Greeks | d1, d2, N(d2) as probability; put–call parity; delta hedging P&L | `bs_price`, `bs_greeks`, `d1_d2` | BS pricer + Greeks | Library ready |
-| 6 | Monte Carlo pricing | law of large numbers; standard error; 1/√N; Greeks by bumping; MC VaR | `mc_price`, `mc_european`, `bump_greek` | 1,000-path engine | Library ready |
-| 7 | Variance reduction | antithetic variates; control variates; common random numbers | `antithetic=`, `control_variate=` | Antithetic column | Library ready |
-| 8 | Path-dependent & beyond | Asian, barrier; geometric-Asian control variate; preview of Heston and jumps | `mc_asian_call`, `up_and_out_call_payoff`, `geometric_asian_call` | Asian option sheet | Library ready (Heston/jumps not yet) |
+| 3 | Itô's lemma & GBM | ordinary calculus fails (∑W dW = W²/2 − T/2); Itô multiplication table; Itô's lemma; GBM solution and −σ²/2; mean vs. median (volatility drag); exact vs. Euler; leveraged-ETF decay | `ito_sum`, `stratonovich_sum`, `gbm_paths`, `gbm_euler_paths` | ItoSum, EulerVsExact, VolDrag, LeveragedETF | **Drafted** |
+| 4 | Risk-neutral pricing & trees | one-step replication; arbitrage; risk-neutral p; CRR tree; convergence to Black–Scholes; American exercise and the exercise boundary | `one_step_replication`, `binomial_tree`, `binomial_price` | OneStep (with arbitrage check), Tree (5-step, formula-built, European/American) | **Drafted** |
+| 5 | Black–Scholes & Greeks | formula and N(d2); put–call parity; five Greeks; delta hedging (error ∝ 1/√n, μ irrelevant); wrong-vol hedging ≈ vega × gap; implied volatility and the skew | `bs_price`, `bs_greeks`, `d1_d2`, `delta_hedge_pnl`, `implied_vol` | Pricer, GreeksChart, DeltaHedge, ImpliedVol (bisection, no macros) | **Drafted** |
+| 6 | Monte Carlo pricing & VaR | LLN and standard error; coverage of the 95% CI; any payoff (digital, capped, Asian); random numbers and seeds; Greeks by bumping (common random numbers) and pathwise; 10-day VaR/ES of a short-gamma book: full revaluation vs. delta and delta-gamma | `mc_price`, `mc_european`, `bump_greek`, `var_es` | MCEngine, Convergence, BookVaR | **Drafted** |
+| 7 | Variance reduction | antithetic (and when it fails); control variates and 1 − ρ²; importance sampling for rare events; stratified sampling; Sobol quasi-Monte Carlo; efficiency scorecard | `antithetic=`, `control_variate=` | SideBySide, ImportanceSampling | **Drafted** |
+| 8 | Path-dependent & beyond GBM | Asian with geometric control variate; barrier options, discrete monitoring and the BGK correction; Longstaff–Schwartz American Monte Carlo; Merton jumps and fat tails; Heston stochastic volatility; implied-vol skews from both; model risk | `mc_asian_call`, `geometric_asian_call`, `up_and_out_call_payoff`, `bgk_barrier_shift`, `lsm_american_put`, `merton_jump_paths`, `merton_price`, `heston_paths` | AsianOption, BarrierOption, JumpPath | **Drafted** |
 
 ## Textbooks
 

@@ -14,4 +14,9 @@ from .montecarlo import (MCResult, mc_price, mc_european, mc_asian_call, bump_gr
                          call_payoff, put_payoff, asian_call_payoff,
                          up_and_out_call_payoff)
 
-__version__ = "0.1.0"
+from .hedging import (ito_sum, stratonovich_sum, one_step_replication, binomial_tree,
+                      implied_vol, delta_hedge_pnl, var_es)
+from .models import (bgk_barrier_shift, merton_jump_paths, merton_price, heston_paths,
+                     lsm_american_put)
+
+__version__ = "0.2.0"
