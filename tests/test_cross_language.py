@@ -4,7 +4,7 @@
 different random number generators; those are checked statistically in each
 language's own tests.)
 
-Run from the repo root:  pytest tests   (needs `julia` on PATH)
+Run from the repo root:  uv run --project python pytest tests   (needs `julia` on PATH)
 """
 import json
 import shutil

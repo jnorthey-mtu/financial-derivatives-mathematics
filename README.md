@@ -35,16 +35,17 @@ tests/                  cross-language check: Python and Julia agree to 1e-10
 ## Setup
 
 ```bash
-# Python
-pip install -e "python[validate,notebooks]"   # derivlab + QuantLib + FinancePy + Jupyter
-pytest python/tests                            # validation suite
+# Python (needs uv: https://docs.astral.sh/uv/ -- it installs Python 3.11+ for you if needed)
+uv sync --project python                       # derivlab + QuantLib + FinancePy + Jupyter, from uv.lock
+uv run --project python pytest python/tests    # validation suite
+uv run --project python jupyter lab            # open the notebooks
 
 # Julia (1.9+)
 julia --project=julia/DerivLab -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 julia --project=julia/notebook_env -e 'using Pkg; Pkg.develop(path="julia/DerivLab"); Pkg.instantiate(); using IJulia; installkernel("Julia", "--project=@.")'
 
 # Cross-language parity (needs julia on PATH)
-pytest tests
+uv run --project python pytest tests
 ```
 
 ## Validation status (v0.1.0)

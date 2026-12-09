@@ -6,13 +6,18 @@ build-backend = "setuptools.build_meta"
 name = "derivlab"
 version = "0.1.0"
 description = "A small, readable teaching library for the mathematics of derivatives"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["numpy>=1.24", "matplotlib>=3.7"]
 license = { text = "MIT" }
 
-[project.optional-dependencies]
-validate = ["QuantLib>=1.30", "financepy>=1.0", "pytest>=7"]
+[dependency-groups]
+validate = ["QuantLib>=1.30", "financepy>=1.1.2", "pytest>=7"]
 notebooks = ["jupyterlab", "scipy"]
+
+[tool.uv]
+# `uv sync` installs every group, so students get the full course environment
+# with one command. Use `uv sync --no-default-groups` for the library alone.
+default-groups = "all"
 
 [tool.setuptools]
 packages = ["derivlab"]
