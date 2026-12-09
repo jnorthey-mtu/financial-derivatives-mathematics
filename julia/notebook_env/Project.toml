@@ -1,0 +1,4 @@
+[deps]
+DerivLab = "5a3c8e1e-7d0b-4c7e-9a8f-2f6b1d9e4c10"
+IJulia = "7073ff75-c697-5162-941a-fcdaad2a7d2a"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"

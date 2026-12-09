@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "derivlab"
+version = "0.1.0"
+description = "A small, readable teaching library for the mathematics of derivatives"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "matplotlib>=3.7"]
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+validate = ["QuantLib>=1.30", "financepy>=1.0", "pytest>=7"]
+notebooks = ["jupyterlab", "scipy"]
+
+[tool.setuptools]
+packages = ["derivlab"]
