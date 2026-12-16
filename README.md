@@ -22,6 +22,7 @@ julia/DerivLab/         Julia mirror of derivlab -- same names, same answers
 julia/notebook_env/     Julia environment for the notebooks (IJulia + Plots)
 notebooks/python/       one notebook per module (01-08), each ending with a QuantLib/FinancePy check
 notebooks/julia/        Julia twin of each notebook
+notebooks/fin4200/      class companions for FIN 4200, by Hull chapter (Python only)
 excel/                  one Excel lab per module (intuition first; formulas only, no macros)
 tests/                  cross-language check: Python and Julia agree to 1e-10
 ```
@@ -47,6 +48,17 @@ tests/                  cross-language check: Python and Julia agree to 1e-10
 | 8 | `08_path_dependent_and_beyond` | Asian, barrier, Longstaff–Schwartz, Merton jumps, Heston |
 
 Suggested order for each module: Excel lab → reading → Python (or Julia) notebook → exercises.
+
+## FIN 4200 class companions
+
+Shorter notebooks that follow the FIN 4200 lectures. Read the Hull chapter first, then use the notebook in class or for homework. They open in Google Colab with nothing to install.
+
+| Week | Chapter in Hull, *Fundamentals of Futures and Options Markets*, 9th ed. | Notebook | Go further |
+|---|---|---|---|
+| 8 | 12, Binomial trees | [`ch12_binomial_trees`](notebooks/fin4200/ch12_binomial_trees.ipynb) | Module 4 |
+| 9 | 13, The Black–Scholes–Merton model | [`ch13_black_scholes_merton`](notebooks/fin4200/ch13_black_scholes_merton.ipynb) | Modules 1 and 5 |
+
+The examples and exercises are original. Textbook problems and quiz questions are not included here.
 
 ## Setup
 
