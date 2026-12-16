@@ -57,6 +57,7 @@ Shorter notebooks that follow the FIN 4200 lectures. Read the Hull chapter first
 |---|---|---|---|
 | 8 | 12, Binomial trees | [`ch12_binomial_trees`](notebooks/fin4200/ch12_binomial_trees.ipynb) | Module 4 |
 | 9 | 13, The Black–Scholes–Merton model | [`ch13_black_scholes_merton`](notebooks/fin4200/ch13_black_scholes_merton.ipynb) | Modules 1 and 5 |
+| 10 | 17, The Greek letters | [`ch17_greek_letters`](notebooks/fin4200/ch17_greek_letters.ipynb) | Module 5 |
 
 The examples and exercises are original. Textbook problems and quiz questions are not included here.
 
