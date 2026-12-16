@@ -62,10 +62,16 @@ The examples and exercises are original. Textbook problems and quiz questions ar
 
 ## Setup
 
+**Nothing to install:** every Python notebook has an "Open in Colab" button. The first code cell installs what it needs in Colab. On your own computer it installs nothing and tells you if a library is missing.
+
 ```bash
 # Python
 pip install -e "python[validate,notebooks]"   # derivlab + QuantLib + FinancePy + Jupyter
 pytest python/tests                            # validation suite
+
+# Python, with uv (uses the exact versions in python/uv.lock).
+# --all-extras matters: without it, QuantLib and FinancePy are left out and the checks cannot run.
+cd python && uv sync --all-extras && uv run jupyter lab ..
 
 # Julia (1.9+)
 julia --project=julia/DerivLab -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
